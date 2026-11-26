@@ -54,11 +54,13 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 |---|---|---|
 | 车架与固定凭证 | `/truck_racks` /truck_racks/sign-strap，/truck_racks/withdraw-strap | `frontend/src/pages/truck_racks.js` |
 | 苗盘检尺 | `/plant_trays` /plant_trays/measure-trays | `frontend/src/pages/plant_trays.js` |
-| 路段与振动簿 | `/road_observations` /road_observations/record-run，/road_observations/verify-run | `frontend/src/pages/road_observations.js` |
-| 稳健载重建议 | `/load_advisories` /load_advisories/fit-load，/load_advisories/confirm-load | `frontend/src/pages/load_advisories.js` |
+| 路段与振动簿 | `/road_observations` /road_observations/record-run，/road_observations/verify-run，/road_observations/correct-run，/road_observations/correct-batch | `frontend/src/pages/road_observations.js` |
+| 稳健载重建议 | `/load_advisories` /load_advisories/fit-load，/load_advisories/retry-fit，/load_advisories/fit-detail，/load_advisories/confirm-load | `frontend/src/pages/load_advisories.js` |
 | 派车与卸苗回单 | `/haul_dispatches` /haul_dispatches/plan-dispatch，/haul_dispatches/sign-receipt | `frontend/src/pages/haul_dispatches.js` |
 
 SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 TheilSenRegressor。真实算法为 scikit-learn 的 TheilSenRegressor，固定随机种子 1086，按排序后每四条留出一条。载重建议仅在已观测训练范围和内部装备基准内插，偏差超稳健残差阈值仅提示核对。
+
+振动簿更正按唯一 `sensor_ref` 定位，并可用 `verified=true` 在更正时完成复核；未显式指定时保留原复核状态，新记录仍需调用 `verify-run`。试算申请时把读数和训练/验证分组冻结到 `load_fit_orders` 与队列任务；之后补录、更正只影响新试算。`retry-fit` 沿用同一试算单 token 和快照，worker 以状态比较阻止迟来任务覆盖已出结果；`fit-detail` 可按 token 或签认建议号查看当时读数及分组。
 
 种子为合作社内部模拟，振动与载重建议用于演示数据流程，不提供上路载重、固定带安装或车辆安全标准。当前只支持两个架型和两条模拟路线。撤销固定凭证拒绝后续派车，已出车凭证保留供回签追溯。
 

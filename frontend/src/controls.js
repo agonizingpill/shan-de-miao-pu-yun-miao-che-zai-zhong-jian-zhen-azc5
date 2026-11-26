@@ -5,18 +5,23 @@ import {status} from './widgets.js';
 
 const fallback = field => field.kind === 'token' ? evidence.get() : field.initial;
 function input(field) {
-  if (field.kind === 'bool') return el('select', {name:field.name},
-    el('option',{value:'true', selected:fallback(field) === true ? '' : undefined},'是'),
-    el('option',{value:'false', selected:fallback(field) === false ? '' : undefined},'否'));
-  if (field.kind === 'json') return el('textarea', {name:field.name, required:''}, JSON.stringify(fallback(field), null, 2));
+  if (field.kind === 'bool') {
+    const optional = field.required === false;
+    return el('select', {name:field.name},
+      optional ? el('option',{value:'', selected:fallback(field) == null ? '' : undefined}, field.emptyLabel || '保持现状') : null,
+      el('option',{value:'true', selected:fallback(field) === true ? '' : undefined},'是'),
+      el('option',{value:'false', selected:fallback(field) === false ? '' : undefined},'否'));
+  }
+  if (field.kind === 'json') return el('textarea', {name:field.name, required: field.required === false ? undefined : ''}, JSON.stringify(fallback(field), null, 2));
   const numeric = ['int','float'].includes(field.kind);
-  return el('input',{name:field.name, required:'', type:numeric ? 'number' : 'text',
+  return el('input',{name:field.name, required: field.required === false ? undefined : '', type:numeric ? 'number' : 'text',
     step:field.kind === 'float' ? 'any' : undefined, value:fallback(field) ?? ''});
 }
 function parse(form, fields) {
   const data = new FormData(form);
   return Object.fromEntries(fields.map(field => {
     const raw = data.get(field.name);
+    if (field.required === false && (raw === null || raw === '')) return [field.name, null];
     const convert = ['int','float'].includes(field.kind) ? Number :
       ['bool','json'].includes(field.kind) ? JSON.parse : String;
     return [field.name, convert(raw)];
@@ -36,7 +41,7 @@ export function actionForm(action, refresh) {
     notice.className = 'status';
     try {
       const data = await request(action.path, parse(form, action.fields));
-      if (data.token && data.status === 'queued') {
+      if (data.token && (data.status === 'queued' || data.status === 'ready')) {
         evidence.save(data.token);
         const result = await awaitCompute(data.token, current => {
           notice.textContent = COMPUTE_STATES[current.status] || current.status;

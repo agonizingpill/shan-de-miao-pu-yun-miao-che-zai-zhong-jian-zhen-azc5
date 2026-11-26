@@ -90,6 +90,65 @@
       "success": "已写入"
     },
     {
+      "name": "correct_run",
+      "label": "按仪器记录号改数（更正读数）",
+      "path": "/road_observations/correct-run",
+      "fields": [
+        {
+          "name": "sensor_ref",
+          "label": "仪器记录号",
+          "kind": "text",
+          "initial": "SENS-E05"
+        },
+        {
+          "name": "load_kg",
+          "label": "更正后载重 kg",
+          "kind": "float",
+          "initial": 90
+        },
+        {
+          "name": "rms",
+          "label": "更正后台架 RMS",
+          "kind": "float",
+          "initial": 0.7
+        },
+        {
+          "name": "verified",
+          "label": "更正后复核状态",
+          "kind": "bool",
+          "initial": null,
+          "required": false,
+          "emptyLabel": "保持原复核状态"
+        }
+      ],
+      "help": "按仪器记录号改正抄偏的载重或 RMS；可选择“是”立即复核，未完成整批复核前不要供新试算取用。",
+      "roles": [
+        "reviewer"
+      ],
+      "success": "已更正"
+    },
+    {
+      "name": "correct_batch",
+      "label": "整批更正并复核（JSON）",
+      "path": "/road_observations/correct-batch",
+      "fields": [
+        {
+          "name": "items",
+          "label": "整批更正项",
+          "kind": "json",
+          "initial": [
+            {"sensor_ref": "SENS-E05", "load_kg": 90, "rms": 0.7, "verified": true},
+            {"sensor_ref": "SENS-E11", "load_kg": 150, "rms": 0.82, "verified": true}
+          ]
+        }
+      ],
+      "help": "一次提交整批按仪器记录号更正的读数，并在同一事务内复核；整批核完后才会被新试算取用。",
+      "roles": [
+        "reviewer"
+      ],
+      "success": "整批已更正并复核"
+    },
+    {
       "name": "verify_run",
       "label": "复核称重与振动记录",
       "path": "/road_observations/verify-run",
